@@ -3,7 +3,7 @@
 A personal site in one self-contained file. HTML, CSS and JavaScript together; the only
 outside dependency is the Fraunces variable font from Google Fonts.
 
-Concept and development by [Joao Miranda](https://tudotype.com/). Every sentence is lit a
+Concept, design, and development by [Joao Miranda](https://tudotype.com/). Every sentence is lit a
 word at a time by the scroll, the letters of "Michael Pick" form a small figure who can be
 walked about, and the hazards he jumps are words from an AI-slop banlist.
 
