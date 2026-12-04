@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Michael Pick</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%23A9DDF0"/><text x="32" y="47" text-anchor="middle" font-family="Georgia,serif" font-size="44" fill="%2314206B">M</text></svg>'>
+<meta name="description" content="Michael Pick reads a lot, writes a bit, and is Director of Content at WordPress.com.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,100..900,0..100,0..1&display=swap" rel="stylesheet">
+<style>
+/* Tokens: every colour, size and axis value used below is named here. */
+:root {
+	color-scheme: light dark;
+	/* One paper and ink pair per sentence. */
+	--paper-1: #A9DDF0; --ink-1: #14206B;   /* hello: pencil blue */
+	--paper-2: #F8C02A; --ink-2: #2B1055;   /* reading and writing: the yellow of his current site */
+	--paper-3: #BDE8C4; --ink-3: #0E4A2B;   /* the work: green */
+	--paper-4: #DAD2F6; --ink-4: #2C1A6B;   /* nothing to do: lilac */
+	--paper-5: #FFA583; --ink-5: #4A1206;   /* thanks: coral */
+	--paper: var(--paper-1);
+	--ink: var(--ink-1);
+	--turn: 0.7s;            /* colour change between sentences */
+
+	--family: "Fraunces", "Iowan Old Style", Georgia, serif;
+	--size-short: clamp(2.6rem, 9.2vw, 7.5rem);
+	--size-long: clamp(1.55rem, 4.4vw, 3.9rem);
+	--size-ui: 1rem;
+	--size-small: 0.875rem;
+	--leading-short: 1.04;
+	--leading-long: 1.2;
+
+	--wght-unread: 300;
+	--wght-read: 480;
+	--wght-heavy: 900;
+	--wght-hair: 100;
+	--wght-ui: 560;
+	--unread-opacity: 0.26;
+
+	--gutter: clamp(1.25rem, 6vw, 6rem);
+	--step: 64;              /* pixels of scroll per word */
+	--scatter: 0.7em;          /* how far a disturbed word jumps */
+	--guy-size: clamp(2rem, 4.6vw, 3.4rem);   /* one em of the letter person */
+	--guy-pace: 5;           /* walking speed, in ems a second */
+	--guy-depth: 0.022em;    /* thickness of one slice of an extruded letter */
+	--guy-side: color-mix(in oklab, var(--ink) 58%, var(--paper));   /* the sides of the extruded letters */
+	--guy-view: 13em;        /* how far away he is seen from: smaller is more dramatic */
+	--rope-size: 5.2em;      /* the C that is his rope */
+	--ground-opacity: 0.4;
+	--tile: 1em;             /* one square of the ground he walks on */
+	--tile-line: 0.05em;
+	--slop-size: 0.62em;     /* the tired words that slide along the ground at him */
+	--block-opacity: 0.85;
+	--hill-opacity: 0.12;
+	--cloud-opacity: 0.24;
+	--peak-opacity: 0.07;
+	--sun-opacity: 0.3;
+	--plant-opacity: 0.32;
+	--slop-stretch: 0.2em;    /* how far apart a crawling phrase pulls its letters */
+	--world-span: 66;        /* the world repeats every 66 tiles */
+	--edge-fade: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+	--quick: 0.25s;
+	--settle: 0.4s;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--paper-1: #101A52; --ink-1: #BDE6F6;
+		--paper-2: #2B1055; --ink-2: #FAD15A;
+		--paper-3: #0C3A22; --ink-3: #BDE8C4;
+		--paper-4: #231556; --ink-4: #DAD2F6;
+		--paper-5: #4A1206; --ink-5: #FFB79B;
+	}
+}
+@media (pointer: coarse) {
+	:root { --step: 46; }
+}
+
+[data-tone="2"] { --paper: var(--paper-2); --ink: var(--ink-2); }
+[data-tone="3"] { --paper: var(--paper-3); --ink: var(--ink-3); }
+[data-tone="4"] { --paper: var(--paper-4); --ink: var(--ink-4); }
+[data-tone="5"] { --paper: var(--paper-5); --ink: var(--ink-5); }
+
+* { box-sizing: border-box; }
+html { background: var(--paper); transition: background-color var(--turn); overflow-x: clip; }
+body {
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--family);
+	font-size: var(--size-ui);
+	font-weight: var(--wght-read);
+	font-optical-sizing: auto;
+	-webkit-font-smoothing: antialiased;
+	-webkit-tap-highlight-color: transparent;
+	transition: background-color var(--turn), color var(--turn);
+}
+a { color: inherit; text-underline-offset: 0.2em; }
+:focus-visible { outline: 0.15em solid var(--ink); outline-offset: 0.2em; border-radius: 0.2em; }
+.sr {
+	position: absolute; width: 1px; height: 1px; overflow: hidden;
+	clip-path: inset(50%); white-space: nowrap;
+}
+.skip { position: absolute; left: var(--gutter); top: -4rem; background: var(--ink); color: var(--paper); padding: 0.5rem 0.9rem; border-radius: 99rem; }
+.skip:focus { top: 1rem; z-index: 3; }
+
+/* Without the script: five plain paragraphs, large, fully legible. */
+.s { padding: 3.5rem var(--gutter); }
+.line {
+	margin: 0;
+	font-size: var(--size-long);
+	line-height: var(--leading-long);
+	font-weight: var(--wght-read);
+	max-width: 23em;
+}
+.line.short {
+	font-size: var(--size-short);
+	line-height: var(--leading-short);
+	max-width: 11em;
+	letter-spacing: -0.015em;
+}
+/* His name never breaks across two lines. */
+.keep { white-space: nowrap; }
+.logo {
+	display: inline-block;
+	width: 0.74em; height: 0.74em;
+	margin-right: 0.16em;
+	vertical-align: -0.04em;
+	fill: currentColor;
+}
+.extra { margin-top: 1.5rem; text-align: center; }
+
+/* The letter person: every limb is a letter from "Michael Pick", extruded so it has sides. The rope is a hairline C. He lives on a stage as wide as the text.
+   No letter is stretched or squashed. He moves by turning in space and by the gaps between his letters opening and closing. The script sets the numbers below on every frame. */
+.stage { display: none; }
+.js .stage {
+	display: block;
+	position: relative;
+	height: calc(var(--guy-size) * 5.6);
+	margin: 0 0 calc(var(--guy-size) * 1.7);
+	font-size: var(--guy-size);
+	line-height: 1;
+	cursor: default;
+	touch-action: manipulation;
+}
+/* His world, all of it type: a ground of lettered tiles spelling his name, hills that are the letter m, clouds that are the letter c on its side, and blocks to hit from underneath.
+   It has no end: it slides past as he walks and repeats. The far things slide slower than the near ones. */
+.world {
+	position: absolute; inset: calc(var(--tile) * -5.2) 0 calc(var(--tile) * -1) 0;
+	opacity: 0;
+	transition: opacity var(--settle);
+	pointer-events: none;
+	overflow: hidden;        /* the ground is far wider than the page: keep it from making the page scroll sideways */
+	-webkit-mask-image: var(--edge-fade);
+	mask-image: var(--edge-fade);
+}
+.stage.awake .world { opacity: 1; }
+.world > *, .far > * { position: absolute; left: 50%; will-change: translate; }
+/* Everything behind him lives in a box that ends where the floor begins, so nothing of it shows through the tiles. */
+.world > .far { left: 0; inset: 0 0 var(--tile) 0; overflow: hidden; will-change: auto; }
+.ground {
+	bottom: 0;
+	display: flex;
+	margin-left: calc(var(--tile) * -33);
+	opacity: var(--ground-opacity);
+}
+.tile, .block {
+	flex: none;
+	display: grid; place-items: center;
+	width: var(--tile); height: var(--tile);
+	border: var(--tile-line) solid currentColor;
+	font-variation-settings: "wght" 640, "SOFT" 100, "WONK" 0;
+}
+.tile { border-right: 0; }
+.tile span { font-size: 0.5em; }
+.block { bottom: calc(var(--tile) + var(--h) * 1em); margin-left: calc(var(--tile) * -0.5); opacity: var(--block-opacity); }
+.block span { font-size: 0.7em; }
+.block .coin { position: absolute; left: 50%; bottom: 100%; translate: -50% 0; white-space: nowrap; font-size: 0.8em; opacity: 0; }
+.hill {
+	bottom: 0;
+	width: 0; height: 0;
+	opacity: var(--hill-opacity);
+	font-variation-settings: "wght" 900, "SOFT" 100, "WONK" 0;
+}
+.hill span {
+	position: absolute; left: 0; bottom: -0.16em;
+	font-size: calc(var(--s) * 1em);
+	translate: -50% 0;
+}
+.cloud {
+	top: calc(var(--t) * 1em);
+	width: 0;
+	display: flex; justify-content: center;
+	font-size: 1.5em;
+	opacity: var(--cloud-opacity);
+	font-variation-settings: "wght" 700, "SOFT" 100, "WONK" 0;
+}
+.cloud i { font-style: normal; rotate: 90deg; margin: 0 -0.13em; }
+.cloud i:nth-child(2) { translate: 0 -0.3em; }
+/* Far peaks are the letter A, the sun is a hairline O, and the things growing by the path are a pilcrow, a section sign, an ampersand, an f, a Y and a few i. */
+.peak, .plant, .sun { bottom: 0; width: 0; height: 0; }
+.peak span, .plant span {
+	position: absolute; left: 0; bottom: calc(var(--b, -0.14) * 1em);
+	font-size: calc(var(--s) * 1em);
+	translate: -50% 0;
+}
+.peak { opacity: var(--peak-opacity); font-variation-settings: "wght" 900, "SOFT" 0, "WONK" 0; }
+.plant { opacity: var(--plant-opacity); font-variation-settings: "wght" var(--w, 400), "SOFT" 100, "WONK" 0; }
+.sun { bottom: auto; top: 0; opacity: var(--sun-opacity); font-variation-settings: "wght" 100, "SOFT" 100, "WONK" 0; }
+.sun span { position: absolute; left: 0; top: 0; font-size: 4.4em; translate: -50% -8%; }
+/* Slop: a worn-out word or phrase, marked the way a spelling checker marks a mistake. */
+.slop { bottom: var(--tile); width: max-content; --ls: 0; }
+.slop span {
+	display: block;
+	white-space: nowrap;
+	font-size: var(--slop-size);
+	line-height: 1.2;
+	letter-spacing: calc(var(--ls) * var(--slop-stretch));
+	font-variation-settings: "wght" var(--wght-unread), "SOFT" 0, "WONK" 0;
+	text-decoration: underline wavy;
+	text-decoration-thickness: 0.06em;
+	text-underline-offset: 0.12em;
+}
+.mover { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; will-change: transform; }
+.js .guy {
+	position: absolute;
+	left: -2em; bottom: var(--guy-foot, -0.8em);
+	width: 4em; height: 4.1em;
+	perspective: var(--guy-view);
+	opacity: 0;
+	transition: opacity var(--quick);
+	--y: 0; --gap: 3; --turn: 0; --lean: 0; --spin: 0; --look: 0; --arm: 118; --step: 0; --rope: 0; --rope-o: 0; --broke: 0;
+}
+.js .guy.show { opacity: 1; }
+.guy .rig {
+	position: absolute; inset: 0;
+	transform-style: preserve-3d;
+	transform-origin: 50% 45%;
+	transform: translateY(calc(var(--y) * -1em)) rotateZ(calc(var(--lean) * 1deg)) rotateY(calc((var(--turn) + var(--spin)) * 1deg));
+	will-change: transform;
+}
+.guy .g {
+	position: absolute;
+	width: 1em; height: 1em;
+	text-align: center;
+	transform-style: preserve-3d;
+	transform-origin: 50% 50%;
+	font-variation-settings: "wght" 640, "SOFT" 100, "WONK" 0;
+	--gx: 0em; --gy: 0em;
+	/* When he falls apart, each letter is thrown its own way and lands on the ground. */
+	--sx: 0px; --sy: 0px; --sr: 0deg;
+	translate: calc(var(--gx) * var(--gap) + var(--sx) * var(--broke)) calc(var(--gy) * var(--gap) + var(--sy) * var(--broke));
+	rotate: calc(var(--sr) * var(--broke));
+}
+/* Each letter is a stack of slices, one behind the other: that is the extrusion. */
+.guy .g b {
+	position: absolute; inset: 0;
+	font-weight: inherit;
+	color: var(--guy-side);
+	transform: translateZ(calc(var(--k) * var(--guy-depth) * -1));
+}
+.guy .g b:first-child { color: inherit; }
+.guy .head  { font-size: 1.1em; left: 1.318em; top: 0.13em; --gy: -0.4em; transform: rotateY(calc(var(--look) * 42deg)) rotateZ(calc(var(--look) * 8deg)); }
+.guy .trunk { font-size: 1.12em; left: 1.286em; top: 0.93em; --gy: -0.18em; }
+.guy .arm   { font-size: 1.25em; top: 0.9em; --gy: -0.26em; }
+.guy .arm.left  { left: 0.3em; --gx: -0.2em; transform: rotateX(calc(var(--step) * -0.8deg)) rotateZ(calc(var(--arm) * -1deg)); }
+.guy .arm.right { left: 1.9em; --gx: 0.2em; transform: rotateX(calc(var(--step) * 0.8deg)) rotateZ(calc(var(--arm) * 1deg)); }
+.guy .leg   { font-size: 1.5em; top: 1.3em; transform-origin: 50% 22%; --gy: 0.1em; }
+.guy .leg.left  { left: 0.69em; --gx: -0.05em; transform: rotateX(calc(var(--step) * 1deg)); }
+.guy .leg.right { left: 0.98em; --gx: 0.05em; transform: rotateX(calc(var(--step) * -1deg)); }
+/* The rope swings on the line between his hands: over the head, down in front, under the feet, up behind. */
+.guy .rope {
+	position: absolute; left: 2em; top: var(--rope-hands, 1.5em);
+	width: 0; height: 0;
+	transform: rotateX(calc(var(--rope) * -1deg));
+	opacity: var(--rope-o);
+}
+.guy .cord {
+	position: absolute; left: 0; top: var(--rope-lift, -0.2em);
+	font-size: var(--rope-size);
+	font-variation-settings: "wght" 100, "SOFT" 0, "WONK" 0;
+	transform: translate(-50%, -50%) rotate(90deg);
+}
+.nothing, .cta {
+	display: inline-block;
+	text-decoration: none;
+	font: inherit;
+	font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+	font-variation-settings: "wght" var(--wght-ui), "SOFT" 100;
+	color: var(--paper);
+	background: var(--ink);
+	border: 0;
+	border-radius: 99rem;
+	padding: 0.7em 1.4em;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition: background-color var(--turn), color var(--turn);
+}
+.status { margin: 0.9rem 0 0; min-height: 1.5em; text-align: center; font-size: clamp(1rem, 2vw, 1.25rem); }
+.play { margin: 0.35rem 0 0; text-align: center; font-size: var(--size-ui); opacity: 0.7; }
+.foot { margin-top: 3rem; font-size: var(--size-ui); }
+.credit { margin-left: 1.4em; font-size: var(--size-small); opacity: 0.75; }
+.hint, .motion { display: none; }
+
+/* With the script: one sentence per screen, lit a word at a time by the scroll. */
+.js .s {
+	padding: 0;
+	height: calc(100svh + var(--n, 6) * var(--step) * 1px);
+}
+.js .pin {
+	position: sticky; top: 0;
+	height: 100svh;
+	padding: 2rem var(--gutter);
+	display: flex; flex-direction: column; justify-content: center;
+}
+.js .w {
+	display: inline-block;
+	text-align: center;
+	white-space: nowrap;
+	border-radius: 0.14em;
+	cursor: default;
+	--wght: var(--wght-unread);
+	--soft: 0;
+	--wonk: 0;
+	opacity: var(--unread-opacity);
+	font-variation-settings: "wght" var(--wght), "SOFT" var(--soft), "WONK" var(--wonk);
+	transition: opacity var(--quick), font-variation-settings var(--settle), transform var(--settle) cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.js .w.on { opacity: var(--op-on, 1); --wght: var(--wght-on, var(--wght-read)); }
+.js .w.now { --soft: 100; opacity: 1; }
+.js .w.wonk { --wonk: 1; --soft: 100; }
+
+/* Words that act out what they say, using the font's own axes. */
+.js .k-lot { --wght-on: var(--wght-heavy); }
+.js .k-bit { --wght-on: var(--wght-hair); }
+.js .k-breathe { --wght-on: 620; --wght-max: 760; }
+.js .k-bubble { --wght-on: 700; }
+.js .k-bubble.on { --soft: 100; }
+.js .k-bubble i { display: inline-block; font-style: normal; }
+
+/* While measuring, every word sits in its widest state so its box can be fixed. */
+.js.measure .w {
+	transition: none; animation: none !important; opacity: 1;
+	--wght: var(--wght-max, var(--wght-on, var(--wght-read)));
+}
+
+/* The sentence with the button is centred, so the page balances around the stage. */
+.js .mid .line { margin-inline: auto; text-align: center; }
+/* The sentence and the stage share one space: pressing the button clears the sentence away and the stage takes its place. */
+.js .scene { display: grid; }
+.js .scene > * { grid-area: 1 / 1; }
+.js .scene .line { align-self: center; }
+.js .scene .stage { align-self: end; }
+.js .stage:not(.awake) { pointer-events: none; }
+.js .mid .line > [aria-hidden] { display: block; transition: opacity var(--settle); }
+.js .mid.gone .line > [aria-hidden] { opacity: 0; }
+.js .ask { text-align: left; margin-top: clamp(2.2rem, 6vw, 3.5rem); }
+/* On a phone every sentence, and the goodbye's link, sit in the middle. */
+@media (max-width: 40rem) {
+	.js .line { margin-inline: auto; text-align: center; }
+	.js .end .ask { text-align: center; }
+}
+.js .extra { opacity: 0; transition: opacity var(--settle); }
+.js .done .extra { opacity: 1; }
+.js .foot { position: absolute; left: var(--gutter); bottom: 1.5rem; margin: 0; opacity: 0; transition: opacity var(--settle); }
+.js .done .foot { opacity: 1; }
+
+.js .hint {
+	display: block;
+	position: absolute; left: var(--gutter); bottom: 1.5rem;
+	margin: 0;
+	transition: opacity var(--settle);
+}
+.js.moved .hint { opacity: 0; }
+@media (pointer: coarse) {
+	.js .hint, .js .foot { bottom: 4.6rem; }
+}
+@media (max-width: 40rem) {
+	.credit { display: block; margin: 0.35em 0 0; }
+	.js .hint, .js .foot { right: var(--gutter); text-align: center; }
+}
+.js .motion:not([hidden]) {
+	display: block;
+	position: fixed; right: var(--gutter); bottom: 1.2rem; z-index: 2;
+	font: inherit;
+	font-variation-settings: "wght" var(--wght-ui);
+	color: var(--ink);
+	background: none;
+	border: 0.09em solid currentColor;
+	border-radius: 99rem;
+	padding: 0.45em 0.9em;
+	touch-action: manipulation;
+}
+
+@keyframes breathe {
+	0%, 100% { font-variation-settings: "wght" 250, "SOFT" 0, "WONK" 0; }
+	50% { font-variation-settings: "wght" 760, "SOFT" 100, "WONK" 0; }
+}
+@keyframes bob {
+	0%, 100% { transform: translateY(0.05em); }
+	50% { transform: translateY(-0.13em); }
+}
+@keyframes pop {
+	0% { transform: translateY(0) scale(1); opacity: 1; }
+	45% { transform: translateY(-1.1em) scale(1.5); opacity: 0; }
+	55% { transform: translateY(0.4em) scale(0.6); opacity: 0; }
+	100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes bump {
+	40% { transform: translateY(-0.35em); }
+}
+@keyframes coin {
+	0% { opacity: 1; transform: translateY(0); }
+	60% { opacity: 1; }
+	100% { opacity: 0; transform: translateY(-1.4em); }
+}
+@keyframes whole {
+	30% { font-variation-settings: "wght" var(--wght-heavy), "SOFT" 100; }
+}
+@keyframes nudge {
+	50% { transform: scale(1.08) rotate(-2deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+	.js .k-breathe.on:not(.now) { animation: breathe 4.6s ease-in-out infinite; }
+	.js .k-bubble.on i { animation: bob 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.37s); }
+	.js .k-bubble.pop i { animation: pop 0.8s ease-in-out; animation-delay: calc(var(--i) * 0.05s); }
+	.js .w.tapped { animation: nudge 0.3s ease-out; }
+	.block.hit { animation: bump 0.3s ease-out; }
+	.block.hit .coin { animation: coin 1s ease-out; }
+	.status.whole { animation: whole 0.7s ease-out; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#read">Skip to the text</a>
+<main id="read">
+
+	<section class="s">
+		<div class="pin">
+			<h1 class="line short">Hello. <br>I’m <span class="keep">Michael Pick.</span></h1>
+			<p class="hint">Scroll to read.<span class="touch-only" hidden> Shake your phone to scramble.</span><span class="mouse-only" hidden> The mouse scrambles what it touches.</span></p>
+		</div>
+	</section>
+
+	<section class="s">
+		<div class="pin">
+			<p class="line short">I read <span data-unit class="k-lot">a lot,</span> write <span data-unit class="k-bit">a bit,</span> and sometimes make things <span data-unit class="k-breathe">breathe</span> and <span data-unit data-letters class="k-bubble">bubble</span> with AI.</p>
+		</div>
+	</section>
+
+	<section class="s">
+		<div class="pin">
+			<p class="line">I’m Director of Content at <span data-unit><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.469 6.825c.84 1.537 1.318 3.3 1.318 5.175 0 3.979-2.156 7.456-5.363 9.325l3.295-9.527c.615-1.54.82-2.771.82-3.864 0-.405-.026-.78-.07-1.11m-7.981.105c.647-.03 1.232-.105 1.232-.105.582-.075.514-.93-.067-.899 0 0-1.755.135-2.88.135-1.064 0-2.85-.15-2.85-.15-.585-.03-.661.855-.075.885 0 0 .54.061 1.125.09l1.68 4.605-2.37 7.08L5.354 6.9c.649-.03 1.234-.1 1.234-.1.585-.075.516-.93-.065-.896 0 0-1.746.138-2.874.138-.2 0-.438-.008-.69-.015C4.911 3.15 8.235 1.215 12 1.215c2.809 0 5.365 1.072 7.286 2.833-.046-.003-.091-.009-.141-.009-1.06 0-1.812.923-1.812 1.914 0 .89.513 1.643 1.06 2.531.411.72.89 1.643.89 2.977 0 .915-.354 1.994-.821 3.479l-1.075 3.585-3.9-11.61.001.014zM12 22.784c-1.059 0-2.081-.153-3.048-.437l3.237-9.406 3.315 9.087c.024.053.05.101.078.149-1.12.393-2.325.609-3.582.609M1.211 12c0-1.564.336-3.05.935-4.39L7.29 21.709C3.694 19.96 1.212 16.271 1.211 12M12 0C5.385 0 0 5.385 0 12s5.385 12 12 12 12-5.385 12-12S18.615 0 12 0"/></svg>WordPress.com.</span> Before that, I was Lead Content Strategist at <span data-unit><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub,</span> and worked on every flavour of content for people like <span data-unit><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.272,14.815h-0.098c-0.747,2.049-2.335,3.681-4.363,4.483v-4.483l2.444-2.182l-2.444-2.182V7.397 c2.138,0.006,3.885-1.703,3.927-3.84c0-2.629-2.509-3.556-3.927-3.556c-0.367-0.007-0.734,0.033-1.091,0.12v0.131h0.556 c0.801-0.141,1.565,0.394,1.706,1.195C17.99,1.491,17.996,1.537,18,1.583c-0.033,0.789-0.7,1.401-1.488,1.367 c-0.02-0.001-0.041-0.002-0.061-0.004c-2.444,0-5.323-1.985-8.454-1.985C5.547,0.83,3.448,2.692,3.284,5.139 C3.208,6.671,4.258,8.031,5.76,8.346v-0.12C5.301,7.931,5.041,7.407,5.084,6.862c0.074-1.015,0.957-1.779,1.973-1.705 C7.068,5.159,7.08,5.16,7.091,5.161c2.629,0,6.872,2.182,9.501,2.182h0.098v3.142l-2.444,2.182l2.444,2.182v4.549 c-0.978,0.322-2.003,0.481-3.033,0.469c-1.673,0.084-3.318-0.456-4.614-1.516l4.429-1.985V7.451l-6.196,2.727 c0.592-1.75,1.895-3.168,3.589-3.905V6.175c-4.516,1.004-8.138,4.243-8.138,8.705c0,5.193,4.025,9.12,9.818,9.12 c6.011,0,8.727-4.363,8.727-8.814V14.815z M8.858,18.186c-1.363-1.362-2.091-3.235-2.007-5.16c-0.016-0.88,0.109-1.756,0.371-2.596 l2.051-0.938v8.476L8.858,18.186z"/></svg>The New York Times,</span> Scientific American, An Event Apart, Genentech, and <span data-fade>more startups and tech companies than I can remember.</span></p>
+		</div>
+	</section>
+
+	<section class="s mid">
+		<div class="pin">
+			<div class="scene">
+				<p class="line short">There is nothing else to do on this page, and that’s okay.</p>
+				<div class="stage" aria-hidden="true">
+					<div class="mover">
+						<div class="guy">
+							<span class="rig">
+								<span class="rope"><span class="cord">C</span></span>
+								<span class="g head">P</span>
+								<span class="g arm left">i</span>
+								<span class="g arm right">i</span>
+								<span class="g trunk">M</span>
+								<span class="g leg left">l</span>
+								<span class="g leg right">l</span>
+							</span>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="extra">
+				<button class="nothing" type="button">Do nothing</button>
+				<p class="status" role="status"></p>
+				<p class="play" aria-hidden="true" hidden><span class="mouse-only" hidden>← → walk. Hold space to jump, and again in the air. Blocks hold words, and he can stand on them. Jump over the slop.</span><span class="touch-only" hidden>Tap the ground and he walks there. Tap him to jump, and again in the air. Blocks hold words. Jump over the slop.</span></p>
+			</div>
+		</div>
+	</section>
+
+	<section class="s end">
+		<div class="pin">
+			<p class="line short">Thanks for stopping by.</p>
+			<div class="extra ask">
+				<a class="cta" href="https://www.linkedin.com/in/michaelpick/">Say hello on LinkedIn</a>
+			</div>
+			<p class="foot"><a href="https://automattic.com/privacy/">Privacy</a><span class="credit">Concept &amp; development by <a href="https://tudotype.com/">tudotype.com</a></span></p>
+		</div>
+	</section>
+
+</main>
+<button class="motion" type="button" hidden>Turn on shaking</button>
+
+<script>
+( function () {
+	var root = document.documentElement;
+	var sections = [].slice.call( document.querySelectorAll( '.s' ) );
+	var lines = [];
+
+	/* 1. Split each sentence into word boxes. The untouched text stays for screen readers. */
+	function word( text ) {
+		var w = document.createElement( 'span' );
+		w.className = 'w';
+		w.textContent = text;
+		return w;
+	}
+	function split( node, list ) {
+		[].slice.call( node.childNodes ).forEach( function ( child ) {
+			if ( child.nodeType === 3 ) {
+				var frag = document.createDocumentFragment();
+				child.textContent.split( /(\s+)/ ).forEach( function ( part ) {
+					if ( ! part ) { return; }
+					if ( /^\s+$/.test( part ) ) { frag.appendChild( document.createTextNode( ' ' ) ); return; }
+					var w = word( part );
+					list.push( w );
+					frag.appendChild( w );
+				} );
+				node.replaceChild( frag, child );
+			} else if ( child.nodeType === 1 && child.hasAttribute( 'data-unit' ) ) {
+				child.classList.add( 'w' );
+				if ( child.hasAttribute( 'data-letters' ) ) {
+					var letters = child.textContent.split( '' );
+					child.textContent = '';
+					letters.forEach( function ( l, i ) {
+						var el = document.createElement( 'i' );
+						el.textContent = l;
+						el.style.setProperty( '--i', i );
+						child.appendChild( el );
+					} );
+				}
+				list.push( child );
+			} else if ( child.nodeType === 1 ) {
+				var start = list.length;
+				split( child, list );
+				if ( child.hasAttribute( 'data-fade' ) ) {
+					/* The memory fades: each word a little lighter and fainter than the last. */
+					var faded = list.slice( start );
+					faded.forEach( function ( w, i ) {
+						var t = ( i + 1 ) / faded.length;
+						w.style.setProperty( '--wght-on', Math.round( 480 - 380 * t ) );
+						w.style.setProperty( '--op-on', ( 1 - 0.5 * t ).toFixed( 2 ) );
+					} );
+				}
+			}
+		} );
+	}
+	sections.forEach( function ( section ) {
+		var line = section.querySelector( '.line' );
+		var sr = document.createElement( 'span' );
+		sr.className = 'sr';
+		sr.textContent = line.textContent;
+		var show = document.createElement( 'span' );
+		show.setAttribute( 'aria-hidden', 'true' );
+		while ( line.firstChild ) { show.appendChild( line.firstChild ); }
+		var words = [];
+		split( show, words );
+		line.appendChild( sr );
+		line.appendChild( show );
+		section.style.setProperty( '--n', words.length );
+		lines.push( { section: section, words: words, lit: -1, tone: lines.length + 1 } );
+	} );
+	root.classList.add( 'js' );
+
+	/* 2. Fix each word's box at its widest, so weight changes never reflow the line. */
+	function measure() {
+		var all = [];
+		lines.forEach( function ( l ) { all = all.concat( l.words ); } );
+		root.classList.add( 'measure' );
+		all.forEach( function ( w ) { w.style.width = ''; } );
+		var widths = all.map( function ( w ) { return w.getBoundingClientRect().width; } );
+		all.forEach( function ( w, i ) { w.style.width = ( Math.ceil( widths[ i ] * 10 ) / 10 ) + 'px'; } );
+		root.classList.remove( 'measure' );
+	}
+
+	/* 3. A short buzz on phones that can, as feedback for something you did. Android: the Vibration API. iPhone: toggling a hidden switch control. */
+	var canVibrate = 'vibrate' in navigator;
+	var canSwitch = ! canVibrate && 'switch' in HTMLInputElement.prototype;
+	var touch = window.matchMedia( '(pointer: coarse)' ).matches;
+	var calm = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+
+	function switchTap() {
+		var label = document.createElement( 'label' );
+		label.setAttribute( 'aria-hidden', 'true' );
+		label.style.display = 'none';
+		var input = document.createElement( 'input' );
+		input.type = 'checkbox';
+		input.setAttribute( 'switch', '' );
+		label.appendChild( input );
+		document.head.appendChild( label );
+		label.click();
+		document.head.removeChild( label );
+	}
+	function buzz( pattern ) {
+		if ( ! touch ) { return; }
+		try {
+			if ( canVibrate ) {
+				navigator.vibrate( pattern );
+			} else if ( canSwitch ) {
+				var at = 0;
+				[].concat( pattern ).forEach( function ( ms, i ) {
+					if ( i % 2 === 0 ) { setTimeout( switchTap, at ); }
+					at += ms;
+				} );
+			}
+		} catch ( e ) {}
+	}
+
+	/* 3b. Disturbed words: a word that is hit jumps away and its letters shuffle for as long as it keeps being hit, then it reads itself back into place. */
+	var activeLine = null;
+	var hot = [];
+	var timer = null;
+	var HOLD = 450;
+	var HEAL = 700;
+	var scatter = parseFloat( getComputedStyle( root ).getPropertyValue( '--scatter' ) ) || 0.7;
+	function shuffle( text ) {
+		var a = text.split( '' );
+		for ( var i = a.length - 1; i > 0; i-- ) {
+			var j = Math.floor( Math.random() * ( i + 1 ) );
+			var t = a[ i ]; a[ i ] = a[ j ]; a[ j ] = t;
+		}
+		return a.join( '' );
+	}
+	function step() {
+		var now = Date.now();
+		hot = hot.filter( function ( w ) {
+			var age = now - w._hit;
+			var text = w.getAttribute( 'data-t' );
+			if ( age < HOLD ) {
+				if ( text ) { w.textContent = shuffle( text ); }
+				return true;
+			}
+			w.style.transform = '';
+			var healed = ( age - HOLD ) / HEAL;
+			if ( healed >= 1 ) {
+				if ( text ) { w.textContent = text; }
+				w._hot = false;
+				return false;
+			}
+			if ( text ) {
+				var keep = Math.floor( text.length * healed );
+				w.textContent = text.slice( 0, keep ) + shuffle( text.slice( keep ) );
+			}
+			return true;
+		} );
+		if ( ! hot.length ) { clearInterval( timer ); timer = null; }
+	}
+	function hit( w, x, y, turn ) {
+		if ( calm ) { return; }
+		if ( ! w.firstElementChild && ! w.hasAttribute( 'data-t' ) ) { w.setAttribute( 'data-t', w.textContent ); }
+		w._hit = Date.now();
+		w.style.transform = 'translate(' + x.toFixed( 2 ) + 'em,' + y.toFixed( 2 ) + 'em) rotate(' + turn.toFixed( 1 ) + 'deg)';
+		if ( ! w._hot ) { w._hot = true; hot.push( w ); }
+		if ( ! timer ) { timer = setInterval( step, 70 ); }
+	}
+	function scramble() {
+		if ( calm || ! activeLine ) { return; }
+		buzz( [ 30, 40, 30, 40, 60 ] );
+		activeLine.words.forEach( function ( w ) {
+			hit( w, ( Math.random() * 2 - 1 ) * scatter, ( Math.random() * 2 - 1 ) * scatter, ( Math.random() * 2 - 1 ) * 14 );
+		} );
+	}
+
+	/* Phone: a real shake. iPhones ask permission first, so they get a button. */
+	var lastMotion = null;
+	var lastShake = 0;
+	function onMotion( event ) {
+		var a = event.accelerationIncludingGravity || event.acceleration;
+		if ( ! a || a.x === null ) { return; }
+		if ( lastMotion ) {
+			var change = Math.abs( a.x - lastMotion.x ) + Math.abs( a.y - lastMotion.y ) + Math.abs( a.z - lastMotion.z );
+			if ( change > 28 && Date.now() - lastShake > 1500 ) { lastShake = Date.now(); scramble(); }
+		}
+		lastMotion = { x: a.x, y: a.y, z: a.z };
+	}
+	var motionButton = document.querySelector( '.motion' );
+	if ( touch && ! calm && typeof DeviceMotionEvent !== 'undefined' ) {
+		[].forEach.call( document.querySelectorAll( '.touch-only' ), function ( el ) { el.hidden = false; } );
+		if ( typeof DeviceMotionEvent.requestPermission === 'function' ) {
+			motionButton.hidden = false;
+			motionButton.addEventListener( 'click', function () {
+				DeviceMotionEvent.requestPermission().then( function ( answer ) {
+					if ( answer !== 'granted' ) { return; }
+					window.addEventListener( 'devicemotion', onMotion );
+					motionButton.hidden = true;
+					scramble();
+				} ).catch( function () {} );
+			} );
+		} else {
+			window.addEventListener( 'devicemotion', onMotion );
+		}
+	}
+
+	/* Mouse: it scrambles whatever it touches, and pushes it away. */
+	if ( ! touch && ! calm ) {
+		[].forEach.call( document.querySelectorAll( '.mouse-only' ), function ( el ) { el.hidden = false; } );
+		var pointer = null;
+		var waiting = false;
+		window.addEventListener( 'mousemove', function ( event ) {
+			pointer = event;
+			if ( waiting ) { return; }
+			waiting = true;
+			requestAnimationFrame( function () {
+				waiting = false;
+				if ( ! activeLine ) { return; }
+				var reach = parseFloat( getComputedStyle( activeLine.words[ 0 ] ).fontSize ) * 0.8;
+				activeLine.words.forEach( function ( w ) {
+					var r = w.getBoundingClientRect();
+					var nx = Math.max( r.left, Math.min( pointer.clientX, r.right ) ) - pointer.clientX;
+					var ny = Math.max( r.top, Math.min( pointer.clientY, r.bottom ) ) - pointer.clientY;
+					var gap = Math.sqrt( nx * nx + ny * ny );
+					if ( gap >= reach ) { return; }
+					var mx = r.left + r.width / 2 - pointer.clientX;
+					var my = r.top + r.height / 2 - pointer.clientY;
+					var far = Math.sqrt( mx * mx + my * my ) || 1;
+					var push = scatter * ( 1 - gap / reach ) + 0.15;
+					hit( w, mx / far * push, my / far * push, ( Math.random() * 2 - 1 ) * 18 );
+				} );
+			} );
+		}, { passive: true } );
+	}
+
+	/* 4. The scroll lights the words. */
+	var current = null;
+	function update() {
+		var vh = window.innerHeight;
+		var found = null;
+		lines.forEach( function ( l ) {
+			var rect = l.section.getBoundingClientRect();
+			var span = rect.height - vh;
+			var p = span > 0 ? Math.min( 1, Math.max( 0, -rect.top / span ) ) : 1;
+			var n = l.words.length;
+			var onScreen = rect.top < vh * 0.6 && rect.bottom > 0;
+			var lit = onScreen ? Math.min( n, 1 + Math.floor( p * n * 1.12 ) ) : ( rect.bottom <= 0 ? n : 0 );
+			var active = rect.top <= vh * 0.6 && rect.bottom > vh * 0.4;
+			if ( lit !== l.lit || active !== l.active ) {
+				l.words.forEach( function ( w, i ) {
+					w.classList.toggle( 'on', i < lit );
+					w.classList.toggle( 'now', active && i === lit - 1 );
+				} );
+				l.section.classList.toggle( 'done', lit >= n );
+				l.lit = lit;
+				l.active = active;
+			}
+			if ( active && lit > 0 ) { found = l.words[ lit - 1 ]; activeLine = l; root.setAttribute( 'data-tone', l.tone ); }
+		} );
+		current = found;
+		root.classList.toggle( 'moved', window.scrollY > 40 );
+	}
+	var queued = false;
+	function onScroll() {
+		if ( queued ) { return; }
+		queued = true;
+		requestAnimationFrame( function () { queued = false; update(); } );
+	}
+	window.addEventListener( 'scroll', onScroll, { passive: true } );
+	window.addEventListener( 'resize', function () { measure(); update(); } );
+
+	/* 5. Taps: any word goes wonky; "bubble" pops. */
+	document.addEventListener( 'click', function ( event ) {
+		var w = event.target.closest && event.target.closest( '.w' );
+		if ( ! w || w._hot ) { return; }
+		if ( w.classList.contains( 'k-bubble' ) ) {
+			w.classList.remove( 'pop' );
+			void w.offsetWidth;
+			w.classList.add( 'pop' );
+			buzz( [ 8, 40, 8, 40, 8, 40, 22 ] );
+			return;
+		}
+		w.classList.toggle( 'wonk' );
+		w.classList.remove( 'tapped' );
+		void w.offsetWidth;
+		w.classList.add( 'tapped' );
+		buzz( 10 );
+	} );
+
+	/* 6. The button that does nothing: a letter person appears, looks left and right, then just skips rope. After that he can be walked about and jumped, and he twirls as he goes up.
+	   He is a small physical thing: speed, gravity and a few springs, worked out on every frame and handed to the styles as plain numbers. */
+	var nothing = document.querySelector( '.nothing' );
+	var status = document.querySelector( '.status' );
+	var play = document.querySelector( '.play' );
+	var stage = document.querySelector( '.stage' );
+	var mover = document.querySelector( '.mover' );
+	var guy = document.querySelector( '.guy' );
+	var home = stage.closest( '.s' );
+	var pace = parseFloat( getComputedStyle( root ).getPropertyValue( '--guy-pace' ) ) || 5;
+	var SLICES = 7;
+	var GRAVITY = 26;                     /* ems a second, every second */
+	var ROPE = Math.PI * 2 / 0.66;        /* one turn of the rope every 0.66s */
+	var times = 0;
+	/* The blocks hold words. Each one hit gives the next word, and the words add up to sentences. Lines by Joao. Michael kept them. */
+	var SAYS = [ 'Say the thing.', 'Cut the rest.', 'Read it out loud.', 'Then stop.' ].map( function ( text ) { return text.split( ' ' ); } );
+	/* Slop: the words and phrases to jump over. */
+	var SLOP = [ 'delve', 'tapestry', 'seamless', 'leverage', 'elevate', 'robust', 'game-changer', 'let’s dive in', 'a testament to', 'in today’s fast-paced world', 'the ever-evolving landscape', 'it’s not just words, it’s a journey' ];
+	var slops = [];
+	var nextSlop = 0;
+	var playing = false;
+	var sentence = 0;
+	var got = 0;
+	var cam = 0;                          /* where the view is along the world, in pixels */
+	var timers = [];
+	var idle = null;
+	var awake = false;
+	var busy = false;
+	var held = { left: false, right: false };
+	var target = null;
+	var last = 0;
+	var m = {
+		x: 0, vx: 0, y: 0, vy: 0, air: false, flips: 0,
+		gap: 3, gapV: 0, turn: 0, turnV: 0, look: 0, lookV: 0, lookTo: 0, arm: 118, armV: 0,
+		spin: 0, spinTo: 0, phase: 0, charging: false, charge: 0,
+		roping: false, rope: 0, ropeShow: 0, nextV: 5,
+		on: null, high: false, broke: 0, brokeV: 0, brokeTo: 0, broken: false
+	};
+
+	/* Extrude: every letter becomes a stack of slices. */
+	[].forEach.call( guy.querySelectorAll( '.g' ), function ( el ) {
+		var text = el.textContent;
+		el.textContent = '';
+		for ( var k = 0; k < SLICES; k++ ) {
+			var slice = document.createElement( 'b' );
+			slice.textContent = text;
+			slice.style.setProperty( '--k', k );
+			el.appendChild( slice );
+		}
+	} );
+
+	/* Build his world. Everything in it is placed in tiles along one endless line. */
+	var NAME = 'michaelpick';
+	var SPAN = parseFloat( getComputedStyle( root ).getPropertyValue( '--world-span' ) ) || 66;
+	var head = guy.querySelector( '.head' );
+	var world = document.createElement( 'div' );
+	world.className = 'world';
+	stage.insertBefore( world, mover );
+	function make( name, html, into ) {
+		var el = document.createElement( 'div' );
+		el.className = name;
+		el.innerHTML = html;
+		( into || world ).appendChild( el );
+		return el;
+	}
+	var far = make( 'far', '' );
+	var things = [];
+	[ [ -21, 9 ], [ -3, 11 ], [ 13, 8 ], [ 28, 10 ] ].forEach( function ( a ) {
+		var el = make( 'peak', '<span>A</span>', far );
+		el.style.setProperty( '--s', a[ 1 ] );
+		things.push( { el: el, x: a[ 0 ], depth: 0.2 } );
+	} );
+	things.push( { el: make( 'sun', '<span>O</span>', far ), x: 3.5, depth: 0.04 } );
+	[ [ -27, 5 ], [ -17, 8 ], [ -6, 4 ], [ 5, 7 ], [ 16, 4 ], [ 26, 9 ] ].forEach( function ( h ) {
+		var el = make( 'hill', '<span>' + ( h[ 1 ] % 2 ? 'm' : 'n' ) + '</span>', far );
+		el.style.setProperty( '--s', h[ 1 ] );
+		things.push( { el: el, x: h[ 0 ], depth: 0.35 } );
+	} );
+	[ [ -30, 1.5 ], [ -22, 0 ], [ -15, 3.2 ], [ -7, 0.6 ], [ 2, 2.4 ], [ 9, 0.2 ], [ 17, 3 ], [ 25, 1 ] ].forEach( function ( c ) {
+		var el = make( 'cloud', '<i>c</i><i>c</i><i>c</i>', far );
+		el.style.setProperty( '--t', c[ 1 ] );
+		things.push( { el: el, x: c[ 0 ], depth: 0.15 } );
+	} );
+	/* By the path: what, where, how big, how far its foot sits from the line, how heavy. */
+	[ [ '¶', -29, 2.6, -0.1, 300 ], [ 'iii', -24, 0.8, -0.14, 500 ], [ 'f', -19, 2.3, -0.14, 300 ], [ '&', -14.5, 1.3, -0.14, 700 ], [ 'Y', -9, 2.1, -0.14, 300 ], [ 'iii', -2.5, 0.8, -0.14, 500 ], [ '§', 2.5, 1.7, -0.08, 400 ], [ '¶', 10, 3, -0.1, 300 ], [ '&', 14.5, 1.1, -0.14, 700 ], [ 'f', 20, 2.3, -0.14, 300 ], [ 'iii', 22.5, 0.8, -0.14, 500 ], [ 'Y', 27, 2.4, -0.14, 300 ], [ '§', 31.5, 1.5, -0.08, 400 ] ].forEach( function ( g ) {
+		var el = make( 'plant', '<span></span>', far );
+		el.firstChild.textContent = g[ 0 ];
+		el.style.setProperty( '--s', g[ 2 ] );
+		el.style.setProperty( '--b', g[ 3 ] );
+		el.style.setProperty( '--w', g[ 4 ] );
+		things.push( { el: el, x: g[ 1 ], depth: 0.6 } );
+	} );
+	var tiles = '';
+	for ( var t = 0; t < NAME.length * 7; t++ ) { tiles += '<span class="tile"><span>' + NAME.charAt( t % NAME.length ) + '</span></span>'; }
+	var ground = make( 'ground', tiles );
+	/* Blocks: where along the world, and how high the underside hangs, in tiles. Some sit like steps, some stand alone. */
+	var blocks = [ [ -4.5, 3.6 ], [ -6.6, 5.7 ], [ 5, 4.4 ], [ 8, 7 ], [ 13, 3.8 ], [ 16, 6 ], [ 17.5, 8.2 ], [ 24, 4.6 ], [ 30, 6.4 ], [ -13, 6.4 ], [ -16, 3.8 ], [ -22, 5.2 ], [ -25, 7.6 ] ].map( function ( spot ) {
+		var b = { el: make( 'block', '<span>?</span><span class="coin">c</span>' ), x: spot[ 0 ], h: spot[ 1 ], depth: 1, at: -1e9 };
+		b.el.style.setProperty( '--h', b.h );
+		things.push( b );
+		return b;
+	} );
+
+	function em() { return parseFloat( getComputedStyle( guy ).fontSize ) || 32; }
+	function wrap( v, span ) { return ( ( v + span / 2 ) % span + span ) % span - span / 2; }
+	function scene( size ) {
+		var span = SPAN * size;
+		var row = NAME.length * size;
+		ground.style.translate = ( -( ( cam % row + row ) % row ) ).toFixed( 1 ) + 'px 0';
+		things.forEach( function ( thing ) {
+			thing.el.style.translate = wrap( thing.x * size - cam * thing.depth, span ).toFixed( 1 ) + 'px 0';
+		} );
+	}
+	function bump( block ) {
+		var done = sentence >= SAYS.length;
+		var word = done ? 'nothing' : SAYS[ sentence ][ got ];
+		block.el.lastChild.textContent = word;
+		block.el.classList.remove( 'hit' );
+		void block.el.offsetWidth;
+		block.el.classList.add( 'hit' );
+		status.classList.remove( 'whole' );
+		if ( done ) {
+			buzz( 12 );
+			status.textContent = 'That was every word. There is nothing else.';
+			return;
+		}
+		got += 1;
+		var whole = got === SAYS[ sentence ].length;
+		status.textContent = SAYS[ sentence ].slice( 0, got ).join( ' ' ) + ( whole ? '' : ' …' );
+		buzz( whole ? [ 12, 40, 30 ] : 12 );
+		if ( whole ) {
+			void status.offsetWidth;
+			status.classList.add( 'whole' );
+			sentence += 1;
+			got = 0;
+		}
+	}
+	/* Falling apart: every letter is thrown somewhere along the ground and lies there, then they pull themselves back together. */
+	var parts = [].slice.call( guy.querySelectorAll( '.g' ) );
+	var mend = null;
+	function shatter() {
+		var size = em();
+		var floor = stage.getBoundingClientRect().bottom;
+		var middle = mover.getBoundingClientRect().left;
+		var spots = [ -2.3, -1.5, -0.6, 0.6, 1.5, 2.3 ].sort( function () { return Math.random() - 0.5; } );
+		parts.forEach( function ( part, i ) {
+			var box = part.getBoundingClientRect();
+			var x = spots[ i ] * size - ( box.left + box.width / 2 - middle );
+			var y = floor - ( box.top + box.height / 2 ) - size * 0.42;
+			var turn = ( Math.random() < 0.5 ? -1 : 1 ) * ( 60 + Math.random() * 60 );
+			part.style.setProperty( '--sx', x.toFixed( 1 ) + 'px' );
+			part.style.setProperty( '--sy', y.toFixed( 1 ) + 'px' );
+			part.style.setProperty( '--sr', turn.toFixed( 0 ) + 'deg' );
+		} );
+		m.broken = true; m.brokeTo = 1;
+		m.y = 0; m.vy = 0; m.vx = 0; m.air = false; m.on = null; m.high = false;
+		m.charging = false; m.charge = 0;
+		held.left = held.right = false;
+		target = null;
+		buzz( [ 40, 30, 20 ] );
+		clearTimeout( mend );
+		mend = setTimeout( function () {
+			m.brokeTo = 0;
+			mend = setTimeout( function () { m.broken = false; }, 500 );
+		}, 1200 );
+	}
+	function slop( size ) {
+		var text = SLOP[ Math.floor( Math.random() * SLOP.length ) ];
+		var el = make( 'slop', '<span></span>' );
+		el.firstChild.textContent = text;
+		var base = el.offsetWidth;
+		/* A single word marches in little hops, like a toy soldier. A phrase crawls like a worm: its letters pull apart as the front reaches forward, then close up as the back catches up. */
+		var worm = text.length > 9;
+		var extra = 0;
+		if ( worm ) {
+			el.style.setProperty( '--ls', 1 );
+			extra = el.offsetWidth - base;
+			el.style.setProperty( '--ls', 0 );
+		}
+		var start = cam + stage.clientWidth / 2 + base + size;
+		slops.push( { el: el, text: text, worm: worm, base: base, extra: extra, len: base, start: start, left: start - base, t: 0, done: false } );
+	}
+	function ease( v ) { return v * v * ( 3 - 2 * v ); }
+	function later( fn, ms ) { timers.push( setTimeout( fn, ms ) ); }
+	function clearTimers() { timers.forEach( clearTimeout ); timers = []; }
+	function spring( key, to, pull, drag, dt ) {
+		m[ key + 'V' ] += ( ( to - m[ key ] ) * pull - m[ key + 'V' ] * drag ) * dt;
+		m[ key ] += m[ key + 'V' ] * dt;
+	}
+	function glance() {
+		m.lookTo = -1;
+		later( function () { m.lookTo = 1; }, 650 );
+		later( function () { m.lookTo = 0; }, 1300 );
+	}
+	/* Left alone, he looks about now and then. */
+	function rest() {
+		clearTimeout( idle );
+		idle = setTimeout( function () {
+			if ( ! busy && ! m.roping && ! m.air && Math.abs( m.vx ) < 0.2 ) { glance(); }
+			rest();
+		}, 4000 + Math.random() * 4000 );
+	}
+	function stopRope() {
+		clearTimers();
+		m.roping = false;
+		m.lookTo = 0;
+		if ( busy ) { m.charging = false; m.charge = 0; }
+		busy = false;
+	}
+	/* A jump of his own turns him about like a dancer: once round, or twice on a big one. In the air he can jump again, twice. Skipping rope, he stays facing front. */
+	function jump( speed, twirl ) {
+		m.air = true;
+		m.on = null;
+		m.vy = speed;
+		m.charging = false;
+		m.charge = 0;
+		if ( twirl ) { m.spinTo += 360 * ( m.vx < 0 ? -1 : 1 ) * ( speed > 14 ? 2 : 1 ); }
+	}
+	function flip() {
+		if ( m.flips > 1 ) { return; }
+		m.flips += 1;
+		m.spinTo += 360 * ( m.spinTo < 0 ? -1 : 1 );
+		m.vy = Math.max( m.vy, 0 ) + 8;
+	}
+
+	function frame( now ) {
+		requestAnimationFrame( frame );
+		var dt = Math.min( 0.033, ( now - last ) / 1000 );
+		last = now;
+		if ( ! activeLine || activeLine.section !== home || dt <= 0 ) { return; }
+		var size = em();
+
+		/* Along the ground: he speeds up and slows down rather than starting and stopping. */
+		var way = ( held.right ? 1 : 0 ) - ( held.left ? 1 : 0 );
+		var want = way * pace;
+		if ( ! way && target !== null ) {
+			var away = ( target - m.x ) / size;
+			if ( Math.abs( away ) < 0.04 && Math.abs( m.vx ) < 0.4 ) { target = null; } else { want = Math.max( -pace, Math.min( pace, away * 5 ) ); }
+		}
+		if ( m.roping || busy || m.broken ) { want = 0; }
+		m.vx += ( want - m.vx ) * Math.min( 1, ( m.air ? 7 : 12 ) * dt );
+		m.x += m.vx * size * dt;
+		cam += ( m.x - cam ) * Math.min( 1, 2.5 * dt );
+		var go = m.vx / pace;
+		var effort = Math.min( 1, Math.abs( go ) * 1.5 );
+		m.phase += Math.abs( m.vx ) * dt * 3.1;
+		var swing = Math.sin( m.phase ) * effort;
+
+		/* Up and down: a real throw against gravity, so no two jumps need be alike. */
+		if ( m.charging ) { m.charge = Math.min( 1, m.charge + dt / 0.55 ); }
+		if ( m.roping ) {
+			m.rope = ( m.rope + ROPE * dt ) % ( Math.PI * 2 );
+			var untilUnder = ( ( Math.PI - m.rope + Math.PI * 2 ) % ( Math.PI * 2 ) ) / ROPE;
+			if ( ! m.air && untilUnder <= m.nextV / GRAVITY && untilUnder > m.nextV / GRAVITY - 0.06 ) {
+				jump( m.nextV );
+				m.nextV = 4.6 + Math.random() * 1.6;
+			}
+		}
+		/* Standing on a block, he drops if he walks off its edge. */
+		if ( m.on && Math.abs( wrap( m.on.x * size - m.x, SPAN * size ) ) > size * 0.95 ) { m.on = null; m.air = true; m.vy = 0; }
+		if ( m.air && m.vy > 0 ) {
+			/* His head meets a block from underneath: it jumps, gives up a word, and sends him back down. */
+			var top = null;
+			blocks.forEach( function ( block ) {
+				if ( now - block.at < 300 || Math.abs( wrap( block.x * size - m.x, SPAN * size ) ) > size * 0.8 ) { return; }
+				if ( top === null ) { top = head.getBoundingClientRect().top + size * 0.2; }
+				var under = block.el.getBoundingClientRect().bottom;
+				if ( top <= under && top > under - size ) { block.at = now; m.vy = -1.5; bump( block ); }
+			} );
+		}
+		if ( m.air ) {
+			var before = m.y;
+			m.vy -= GRAVITY * dt;
+			m.y += m.vy * dt;
+			/* Coming down, he can land on top of a block. Coming down from one all the way to the ground, he falls apart. */
+			var landed = false;
+			if ( m.vy < 0 ) {
+				blocks.forEach( function ( block ) {
+					var top = block.h + 1;
+					if ( ! landed && before >= top && m.y <= top && Math.abs( wrap( block.x * size - m.x, SPAN * size ) ) < size * 0.95 ) {
+						landed = true; m.y = top; m.on = block; m.high = true;
+					}
+				} );
+			}
+			if ( landed || m.y <= 0 ) {
+				m.gapV += Math.max( -14, m.vy * 1.5 );
+				if ( ! landed ) { m.y = 0; }
+				m.vy = 0; m.air = false; m.flips = 0;
+				m.spin -= m.spinTo; m.spinTo = 0;
+				if ( ! landed && m.high ) { shatter(); }
+			}
+		}
+
+		/* Slop slides in from the right. Over it, or on a block above it, he is safe; touching it knocks him to pieces. */
+		if ( playing && ! m.broken && now > nextSlop && slops.length < 2 ) {
+			slop( size );
+			nextSlop = now + 3500 + Math.random() * 3500;
+		}
+		slops = slops.filter( function ( o ) {
+			o.t += dt;
+			var lift = 0;
+			var tilt = 0;
+			var pull = 0;
+			if ( o.worm ) {
+				var beat = o.t / Math.max( 0.6, Math.min( 1.5, o.extra / ( 3 * size ) ) );
+				var beats = Math.floor( beat );
+				var reach = ease( Math.min( 1, ( beat - beats ) * 2 ) );
+				var close = ease( Math.max( 0, ( beat - beats ) * 2 - 1 ) );
+				pull = reach - close;
+				o.len = o.base + o.extra * pull;
+				o.left = o.start - o.base - o.extra * ( beats + reach );
+			} else {
+				var hop = o.t / 0.42;
+				var hops = Math.floor( hop );
+				var along = Math.min( 1, ( hop - hops ) / 0.7 );
+				var up = Math.sin( Math.PI * along );
+				lift = up * 0.4 * size;
+				tilt = ( hops % 2 ? 5 : -5 ) * up;
+				o.left = o.start - o.base - 1.3 * size * ( hops + along );
+			}
+			o.el.style.translate = ( o.left - cam ).toFixed( 1 ) + 'px ' + ( -lift ).toFixed( 1 ) + 'px';
+			o.el.style.rotate = tilt.toFixed( 1 ) + 'deg';
+			o.el.style.setProperty( '--ls', pull.toFixed( 3 ) );
+			if ( ! o.done && ! m.broken && m.y < 0.75 + lift / size && m.x > o.left - size * 0.45 && m.x < o.left + o.len + size * 0.45 ) {
+				o.done = true;
+				status.classList.remove( 'whole' );
+				status.textContent = 'Tripped on “' + o.text + '”.';
+				shatter();
+			}
+			if ( o.left + o.len - cam > -stage.clientWidth / 2 - size ) { return true; }
+			world.removeChild( o.el );
+			return false;
+		} );
+		spring( 'broke', m.brokeTo, 180, 15, dt );
+
+		/* The gaps between his letters: closed up when he gathers himself, wide open on the way up, a bounce on landing. */
+		var gapTo = m.charging ? -0.2 - 0.5 * m.charge : m.air ? Math.max( -0.1, Math.min( 1.4, m.vy * 0.16 + 0.3 ) ) : 0;
+		spring( 'gap', gapTo, 230, 15, dt );
+		spring( 'turn', go * 58, 130, 18, dt );
+		spring( 'look', m.lookTo, 150, 17, dt );
+		var armTo = m.roping ? 102 : m.air ? 118 - Math.min( 70, m.y * 50 ) : m.charging ? 142 : 118 + effort * 44;
+		spring( 'arm', armTo, 170, 18, dt );
+		m.spin += ( m.spinTo - m.spin ) * Math.min( 1, 9 * dt );
+		m.ropeShow += ( ( m.roping ? 1 : 0 ) - m.ropeShow ) * Math.min( 1, 9 * dt );
+
+		var bob = Math.abs( Math.sin( m.phase ) ) * 0.07 * effort;
+		var st = guy.style;
+		st.setProperty( '--y', ( m.y + bob ).toFixed( 3 ) );
+		st.setProperty( '--gap', m.gap.toFixed( 3 ) );
+		st.setProperty( '--turn', m.turn.toFixed( 2 ) );
+		st.setProperty( '--lean', ( go * 5 ).toFixed( 2 ) );
+		st.setProperty( '--spin', m.spin.toFixed( 2 ) );
+		st.setProperty( '--look', m.look.toFixed( 3 ) );
+		st.setProperty( '--arm', m.arm.toFixed( 2 ) );
+		st.setProperty( '--step', ( swing * 36 ).toFixed( 2 ) );
+		st.setProperty( '--rope', ( m.rope * 180 / Math.PI ).toFixed( 2 ) );
+		st.setProperty( '--rope-o', m.ropeShow.toFixed( 3 ) );
+		st.setProperty( '--broke', m.broke.toFixed( 3 ) );
+		mover.style.transform = 'translateX(' + ( m.x - cam ).toFixed( 2 ) + 'px)';
+		scene( size );
+	}
+
+	nothing.addEventListener( 'click', function ( event ) {
+		if ( event.detail > 0 ) { nothing.blur(); }
+		times += 1;
+		var said = times === 1 ? 'Nothing happened.' : times === 2 ? 'Nothing happened again.' : 'Nothing happened ' + times + ' times.';
+		buzz( 30 );
+		stopRope();
+		clearTimeout( idle );
+		held.left = held.right = false;
+		target = null;
+		clearTimeout( mend );
+		m.broken = false; m.brokeTo = 0;
+		m.y = 0; m.vy = 0; m.air = false; m.on = null; m.high = false;
+		playing = false;
+		home.classList.add( 'gone' );
+		stage.classList.add( 'awake' );
+		guy.classList.add( 'show' );
+		status.textContent = 'Something is about to happen.';
+		scene( em() );
+		if ( calm ) {
+			guy.style.setProperty( '--gap', 0 );
+			status.textContent = said;
+			return;
+		}
+		if ( ! awake ) {
+			awake = true;
+			last = performance.now();
+			requestAnimationFrame( frame );
+		}
+		busy = true;
+		later( glance, 350 );
+		later( function () { m.charging = true; m.charge = 0; }, 1750 );
+		later( function () {
+			m.charging = false; m.charge = 0;
+			m.rope = 0; m.nextV = 5; m.roping = true;
+			busy = false;
+			status.textContent = said;
+			play.hidden = false;
+		}, 2200 );
+	} );
+
+	/* Desktop: only while his sentence is on screen. Left and right arrows walk. Space jumps: the longer it is held, the higher. Space again in the air is another jump and another twirl.
+	   If the keyboard is on a button or link, space is left alone so it still presses that. */
+	window.addEventListener( 'keydown', function ( event ) {
+		if ( ! awake || ! activeLine || activeLine.section !== home ) { return; }
+		if ( event.metaKey || event.ctrlKey || event.altKey ) { return; }
+		var key = event.key === ' ' || event.code === 'Space' ? 'Space' : event.key;
+		if ( key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Space' ) { return; }
+		if ( key === 'Space' && event.target.closest && event.target.closest( 'button, a, input' ) ) { return; }
+		event.preventDefault();
+		if ( event.repeat || m.broken ) { return; }
+		if ( ! playing ) { playing = true; nextSlop = performance.now() + 3000; }
+		stopRope();
+		rest();
+		if ( key === 'ArrowLeft' ) { held.left = true; target = null; } else if ( key === 'ArrowRight' ) { held.right = true; target = null; } else if ( m.air ) { flip(); } else { m.charging = true; m.charge = 0; }
+	} );
+	window.addEventListener( 'keyup', function ( event ) {
+		if ( event.key === 'ArrowLeft' ) { held.left = false; }
+		if ( event.key === 'ArrowRight' ) { held.right = false; }
+		if ( ( event.key === ' ' || event.code === 'Space' ) && m.charging && ! busy ) { jump( 8 + 12 * m.charge, true ); }
+	} );
+	window.addEventListener( 'blur', function () { held.left = held.right = false; m.charging = false; m.charge = 0; } );
+
+	/* Mouse or finger: touch the ground and he walks there. Touch him and he jumps, a different height each time; touch him in the air and he jumps and twirls again. */
+	stage.addEventListener( 'click', function ( event ) {
+		if ( ! awake || busy || m.broken ) { return; }
+		if ( ! playing ) { playing = true; nextSlop = performance.now() + 3000; }
+		var box = stage.getBoundingClientRect();
+		var at = event.clientX - ( box.left + box.width / 2 ) + cam;
+		stopRope();
+		rest();
+		if ( Math.abs( at - m.x ) < em() * 1.3 ) {
+			if ( m.air ) { flip(); } else { jump( 9 + Math.random() * 9, true ); }
+			return;
+		}
+		target = at;
+	} );
+
+	measure();
+	update();
+	if ( document.fonts && document.fonts.ready ) {
+		document.fonts.ready.then( function () { measure(); update(); } );
+	}
+} )();
+</script>
+</body>
+</html>
